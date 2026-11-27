@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Console: a quick switcher for your Claude chats</title>
+<meta name="description" content="Press Option + Space anywhere on your Mac, pick a Claude chat with the arrow keys, hit Enter. Live working and done dots, colour by emoji.">
+<meta property="og:title" content="Chat Console">
+<meta property="og:description" content="⌥ Space anywhere → pick a Claude chat → Enter. Live status dots, colour by emoji.">
+<meta property="og:image" content="screenshot.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
+<style>
+  :root {
+    --bg: #0d0d10;
+    --panel: #17171c;
+    --line: #2a2a33;
+    --text: #f2f2f5;
+    --muted: #9a9aa8;
+    --orange: #ff9f0a;
+    --blue: #0a84ff;
+    --accent: #ff6b35;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(255,107,53,.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 30%, rgba(10,132,255,.10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  a { color: inherit; }
+
+  header { text-align: center; padding: 96px 0 40px; }
+  .mark { font-size: 44px; line-height: 1; color: var(--accent); }
+  h1 {
+    margin: 14px 0 12px;
+    font: 700 clamp(44px, 8vw, 76px)/1.02 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    letter-spacing: -0.035em;
+  }
+  .lede { max-width: 620px; margin: 0 auto; color: var(--muted); font-size: 20px; }
+  .lede strong { color: var(--text); font-weight: 600; }
+
+  .keys { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 34px 0 0; color: var(--muted); font-size: 15px; flex-wrap: wrap; }
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 46px; height: 46px; padding: 0 14px;
+    border-radius: 10px;
+    background: linear-gradient(#2c2c34, #1d1d23);
+    border: 1px solid #3a3a45;
+    box-shadow: 0 3px 0 #0a0a0d, inset 0 1px 0 rgba(255,255,255,.08);
+    color: var(--text); font: 600 17px/1 -apple-system, sans-serif;
+  }
+  kbd.wide { min-width: 120px; }
+  .then { opacity: .55; }
+
+  .shot { margin: 56px auto 0; max-width: 760px; }
+  .window {
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03);
+  }
+  .window img { display: block; width: 100%; height: auto; }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+  section { padding: 88px 0 0; }
+  h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 28px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 22px 20px;
+  }
+  .card h3 { margin: 10px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .icon { font-size: 26px; line-height: 1; display: flex; gap: 8px; align-items: center; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .dot.orange { background: var(--orange); animation: pulse 1.4s ease-in-out infinite; }
+  .dot.blue { background: var(--blue); box-shadow: 0 0 0 2px #fff inset; border: 2px solid #fff; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .dot.orange { animation: none; } }
+
+  .install { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px; }
+  .install ol { margin: 0 0 18px; padding-left: 22px; color: var(--muted); }
+  .install li { margin: 6px 0; }
+  .install li strong { color: var(--text); }
+  .cmd { position: relative; }
+  pre {
+    margin: 0; padding: 18px 110px 18px 18px; overflow-x: auto;
+    background: #0a0a0d; border: 1px solid var(--line); border-radius: 10px;
+    font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #e6e6ea;
+  }
+  .copy {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--accent); color: #111; border: 0; border-radius: 8px;
+    padding: 8px 14px; font: 600 14px/1 -apple-system, sans-serif; cursor: pointer;
+  }
+  .copy:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .small { color: var(--muted); font-size: 14.5px; margin: 16px 0 0; }
+  code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; background: #0a0a0d; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; color: #e6e6ea; }
+
+  .notes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .notes li { padding-left: 26px; position: relative; color: var(--muted); }
+  .notes li::before { content: "◆"; position: absolute; left: 0; color: var(--accent); font-size: 13px; top: 3px; }
+  .notes strong { color: var(--text); }
+
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 96px 0 56px; }
+  .btn {
+    display: inline-block; margin-top: 4px; padding: 12px 20px; border-radius: 10px;
+    background: #fff; color: #111; text-decoration: none; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">◆</div>
+    <h1>Chat Console</h1>
+    <p class="lede"><strong>A quick switcher for your Claude chats.</strong> Press one shortcut from any app, pick a chat with the arrow keys, and Claude opens straight to it.</p>
+    <div class="keys" aria-label="Press Option and Space, then the arrow keys, then Enter">
+      <kbd>⌥</kbd> + <kbd class="wide">Space</kbd>
+      <span class="then">→</span> <kbd>↓</kbd>
+      <span class="then">→</span> <kbd>⏎</kbd>
+    </div>
+    <div class="shot">
+      <div class="window">
+        <img src="screenshot.png" width="1240" height="840" alt="The Chat Console pop-up: a dark list of Claude chats, each row tinted by the emoji at the start of its name, with orange 'working' dots and blue 'done' dots on the right.">
+      </div>
+      <p class="caption">Each row takes its colour from its emoji. Orange means Claude is still working, blue means it's done.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What it does</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="icon">⌥␣</div>
+        <h3>One shortcut, from anywhere</h3>
+        <p>Claude can be hidden, minimised or on another screen. ⌥ Space brings up your chats, most recent first. Type to filter, Enter to open.</p>
+      </div>
+      <div class="card">
+        <div class="icon">↩︎</div>
+        <h3>Jump back instantly</h3>
+        <p>The highlight starts on the chat you were in before, like ⌘-Tab. ⌥ Space then Enter takes you straight back.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><span class="dot orange"></span><span class="dot blue"></span></div>
+        <h3>Know when a take is done</h3>
+        <p>A pulsing orange dot while Claude works, a blue dot when it finishes and you haven't looked. The ◆ in your menu bar counts both.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🦖🍕🐙</div>
+        <h3>Find chats by colour</h3>
+        <p>Start a chat's name with an emoji and its row is tinted that emoji's colour. You spot the right chat before you read a word.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="install">
+    <h2 id="install">Install</h2>
+    <div class="install">
+      <ol>
+        <li>You need a <strong>Mac</strong> with the <strong>Claude desktop app</strong>.</li>
+        <li>Open <strong>Terminal</strong>, paste this, and press Return:</li>
+      </ol>
+      <div class="cmd">
+        <pre id="cmd">git clone https://github.com/SynctumCreative/chat-console.git ~/ChatConsole &amp;&amp; ~/ChatConsole/install.sh</pre>
+        <button class="copy" type="button" data-copy="cmd">Copy</button>
+      </div>
+      <p class="small">It builds the app, starts it, and sets it to open at login. Look for <strong>◆</strong> in your menu bar, then press ⌥ Space. If it asks for Apple's command line tools, run <code>xcode-select --install</code> first.</p>
+      <p class="small">Update: <code>cd ~/ChatConsole &amp;&amp; git pull &amp;&amp; ./install.sh</code> · Remove: <code>~/ChatConsole/uninstall.sh</code></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="notes">
+    <h2 id="notes">Good to know</h2>
+    <ul class="notes">
+      <li><strong>Works with the Code tab</strong> of the Claude desktop app on macOS.</li>
+      <li><strong>Nothing leaves your Mac.</strong> It reads the files Claude keeps locally and opens chats with Claude's own links. No accounts, no special permissions.</li>
+      <li><strong>Unofficial.</strong> It relies on how the Claude app stores chats, which Anthropic doesn't officially support, so a Claude update could break it until it's patched.</li>
+      <li><strong>Shortcut taken?</strong> If another app uses ⌥ Space, change it in <code>main.swift</code> and run the installer again.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a class="btn" href="https://github.com/SynctumCreative/chat-console">View on GitHub</a>
+    <p>Inspired by FX Console for After Effects. Made by Synctum. MIT licence.</p>
+  </footer>
+</main>
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = document.getElementById(b.dataset.copy).textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        b.textContent = 'Copied';
+        setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+      });
+    });
+  });
+</script>
+</body>
+</html>
